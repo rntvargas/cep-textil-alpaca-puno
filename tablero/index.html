@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tablero CEP Taller Textil Altiplano</title>
+<style>
+:root{--bg:#f4f2ee;--card:#fffdf9;--ink:#1d2b2a;--mut:#5c6967;--line:#ddd8cf;--teal:#0f6b6b;--teal2:#7fb3b0;--ochre:#c98a1b;--red:#b3261e;--ok:#2e7d4f;--warn:#b7791f;--shade:#efe7d3;
+--fd:'Fraunces','Georgia',serif;--fb:'Inter','Segoe UI',system-ui,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 var(--fb);padding-block:20px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+header{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-end}
+h1{font:600 28px/1.15 var(--fd);margin:0}
+h2{font:600 19px/1.2 var(--fd);margin:0 0 4px}
+.sub{color:var(--mut);font-size:13px;margin:4px 0 0}
+.ctrl{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut)}
+.ctrl label{display:flex;gap:6px;align-items:center;cursor:pointer}
+section{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px;min-width:0}
+.tag{display:inline-block;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin-top:12px}
+.kpi{border:1px solid var(--line);border-radius:8px;padding:12px 14px;background:#fff}
+.kpi .l{font-size:12px;color:var(--mut)}
+.kpi .v{font:600 30px/1.1 var(--fd);font-variant-numeric:tabular-nums;margin:4px 0}
+.kpi .v small{font:500 14px var(--fb);color:var(--mut)}
+.pill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid}
+.p-ok{color:var(--ok);border-color:var(--ok);background:#e8f3ec}.p-w{color:var(--warn);border-color:var(--warn);background:#fbf1de}.p-b{color:var(--red);border-color:var(--red);background:#fbe9e7}
+.chart{width:100%;position:relative}
+svg{display:block;width:100%;height:auto;font-family:var(--fb)}
+svg text{fill:var(--mut);font-size:11px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.note{font-size:13px;color:var(--ink);margin:8px 0 0;max-width:80ch}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:18px}
+table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+th,td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right}th:first-child,td:first-child{text-align:left}
+th{color:var(--mut);font-weight:600;font-size:12px}
+#tip{position:fixed;pointer-events:none;background:#1d2b2a;color:#fff;font-size:12px;padding:6px 9px;border-radius:6px;opacity:0;transition:opacity .1s;z-index:9;max-width:220px}
+.sim{font-size:12px;color:var(--mut);border-left:3px solid var(--ochre);padding-left:10px}
+</style></head><body><div class="wrap" id="app">
+<header><div><span class="tag">Control estadístico de procesos · Datos simulados</span><h1>Taller Textil Altiplano</h1>
+<p class="sub">Chalinas de alpaca clase Baby, Puno. Especificación: NTP 231.301:2014 (20,1 a 23,0 µm; humedad máx. 8 %).</p></div>
+<div class="ctrl"><label><input type="checkbox" id="cF2" checked> Mostrar Fase II</label><label><input type="checkbox" id="cEx" checked> Marcar puntos excluidos en Fase I</label></div></header>
+
+<section id="s-resumen"><span class="tag">Resumen</span><h2>Estado del proceso en las dos fases</h2>
+<div class="kpis" id="kpis"></div>
+<p class="sim" style="margin-top:14px">Las mediciones son simuladas (semilla 2026), ancladas en la NTP 231.301:2014 y en datos publicados de fibra de Puno. Las causas de cada señal son supuestos del ejemplo.</p></section>
+
+<section id="s-diam"><span class="tag">V1 · Gráfico X̄ y R · subgrupos de 5</span><h2 id="t-diam"></h2><div class="chart" id="c-xb"></div><div class="chart" id="c-r"></div>
+<div class="legend" id="lg1"></div><p class="note" id="n-diam"></p></section>
+
+<section id="s-hum"><span class="tag">V2 · Gráfico I-MR · lecturas individuales</span><h2 id="t-hum"></h2><div class="chart" id="c-i"></div><div class="chart" id="c-mr"></div>
+<div class="legend" id="lg2"></div><p class="note" id="n-hum"></p></section>
+
+<section id="s-att"><span class="tag">V3 y V4 · Gráficos p y c · atributos</span><h2 id="t-att"></h2><div class="chart" id="c-p"></div><div class="chart" id="c-c"></div>
+<div class="legend" id="lg3"></div><p class="note" id="n-att"></p></section>
+
+<section id="s-cap"><span class="tag">Capacidad y Pareto</span><h2 id="t-cap"></h2>
+<div class="grid2"><div><div class="chart" id="h-d"></div></div><div><div class="chart" id="h-h"></div></div></div>
+<div style="height:14px"></div><div class="grid2"><div><table id="tcap"></table></div><div><div class="chart" id="c-par"></div></div></div>
+<p class="note" id="n-cap"></p></section>
+</div><div id="tip"></div>
+<script>
+const O={
+ "V1": {
+  "L": {
+   "xbb": 21.555542657169983,
+   "Rb": 0.9659795058064464,
+   "ucl_x": 22.112912832020303,
+   "lcl_x": 20.998172482319664,
+   "ucl_r": 2.0420806752748275,
+   "lcl_r": 0.0
+  },
+  "Lfirst": {
+   "xbb": 21.64161650607342,
+   "Rb": 1.0610070318022695,
+   "ucl_x": 22.25381756342333,
+   "lcl_x": 21.02941544872351,
+   "ucl_r": 2.2429688652299977,
+   "lcl_r": 0.0
+  },
+  "removed": [
+   [
+    9,
+    18
+   ],
+   [
+    10
+   ]
+  ],
+  "keep_n": 22,
+  "p2x": [
+   29,
+   30,
+   31,
+   33,
+   34,
+   35
+  ],
+  "p2r": [
+   28
+  ],
+  "p2run": [
+   35
+  ],
+  "sig_s": 0.415296434138627,
+  "sig_l": 0.4285964631660804,
+  "cap": {
+   "Cp": 1.1638273137014106,
+   "Cpk": 1.1593785579738873,
+   "Pp": 1.127711903553535,
+   "Ppk": 1.1234011997825655
+  },
+  "ppm": 717.3704118119784,
+  "sw_p": 0.9128678744476854,
+  "mean_II": 22.093067739403637,
+  "cpk_II": 0.7279396803855268,
+  "fiber_sd": 5.55128,
+  "se_fib": 0.12413039442135032,
+  "mean_all": 21.77060257273919,
+  "sd_all": 0.6167293998354128,
+  "n_all": 175,
+  "ppm_II": 14488.570645397693,
+  "mean_all_ind": 21.77060257273919,
+  "I_mean_after_exclusion_n": 110
+ },
+ "V2": {
+  "L": {
+   "xb": 5.9839599183842935,
+   "mrb": 0.3931275425438678,
+   "ucl": 7.029679181550982,
+   "lcl": 4.938240655217605,
+   "ucl_mr": 1.284347681490816
+  },
+  "Lfirst": {
+   "xb": 6.039431832566025,
+   "mrb": 0.6641939032706339,
+   "ucl": 7.806187615265911,
+   "lcl": 4.2726760498661385,
+   "ucl_mr": 2.1699214819851607
+  },
+  "removed": [
+   [
+    12,
+    14
+   ],
+   [
+    25
+   ]
+  ],
+  "keep_n": 27,
+  "mr_sig_I": 1,
+  "p2i": [],
+  "p2mr": [],
+  "p2run": [],
+  "sig_s": 0.3485173249502374,
+  "sig_l": 0.3875532064000151,
+  "Cpu": 1.9282064690314071,
+  "Ppu": 1.7339899385194266,
+  "ppm": 0.09859362879890128,
+  "sw_p": 0.27719551823096567,
+  "mean_II": 5.975963220261947,
+  "mean_all": 6.023564679490005,
+  "sd_all": 0.5954596871307855,
+  "n_all": 40,
+  "n_ind": 27
+ },
+ "V3": {
+  "pbar": 0.06032986111111111,
+  "pbar_first": 0.06743355811186037,
+  "removed": [
+   [
+    7,
+    25
+   ]
+  ],
+  "keep_n": 23,
+  "ucl_mean": 0.13177688691681871,
+  "p2": [
+   33
+  ],
+  "p2run": [
+   35
+  ],
+  "pII": 0.0949367088607595,
+  "n_insp": 3469,
+  "n_def": 260,
+  "pall": 0.07494955318535601,
+  "n_min": 80,
+  "n_max": 120
+ },
+ "V4": {
+  "cbar": 8.416666666666666,
+  "cbar_first": 8.84,
+  "ucl": 17.12011425943127,
+  "lcl": 0.0,
+  "removed": [
+   [
+    14
+   ]
+  ],
+  "keep_n": 24,
+  "p2": [
+   35
+  ],
+  "p2run": [],
+  "mean_II": 11.2,
+  "total": 333
+ },
+ "pareto": [
+  {
+   "Defecto": "Hilos sueltos o nudos",
+   "Frecuencia": 97,
+   "%": 29.129129129129126,
+   "% acum.": 29.129129129129126
+  },
+  {
+   "Defecto": "Hoyos o roturas",
+   "Frecuencia": 74,
+   "%": 22.22222222222222,
+   "% acum.": 51.35135135135135
+  },
+  {
+   "Defecto": "Manchas",
+   "Frecuencia": 54,
+   "%": 16.216216216216218,
+   "% acum.": 67.56756756756756
+  },
+  {
+   "Defecto": "Boleo (pilling)",
+   "Frecuencia": 50,
+   "%": 15.015015015015015,
+   "% acum.": 82.58258258258257
+  },
+  {
+   "Defecto": "Irregularidad del tejido",
+   "Frecuencia": 43,
+   "%": 12.912912912912914,
+   "% acum.": 95.49549549549549
+  },
+  {
+   "Defecto": "Otros",
+   "Frecuencia": 15,
+   "%": 4.504504504504505,
+   "% acum.": 100.0
+  }
+ ],
+ "desc": {
+  "V1": {
+   "n": 175,
+   "mean": 21.77060257273919,
+   "sd": 0.6167293998354128,
+   "min": 20.44301126272765,
+   "max": 23.56313897348909
+  },
+  "V2": {
+   "n": 40,
+   "mean": 6.023564679490005,
+   "sd": 0.5954596871307855,
+   "min": 4.213663763841098,
+   "max": 7.939940015055395
+  }
+ }
+}, D1=[{"Subgrupo": "1", "X1": "21.193094886178947", "X2": "21.658257077592225", "X3": "20.69665314268042", "X4": "22.178097269548914", "X5": "21.8372326334177", "Media": "21.512667001883642", "Rango": "1.4814441268684924", "Fase": "I"}, {"Subgrupo": "2", "X1": "21.418578631651286", "X2": "21.40962280231442", "X3": "21.686725915500467", "X4": "21.42955286400805", "X5": "21.448341012476554", "Media": "21.478564245190153", "Rango": "0.2771031131860475", "Fase": "I"}, {"Subgrupo": "3", "X1": "21.8740305190041", "X2": "21.781617342598196", "X3": "21.52114242896462", "X4": "21.511535546566364", "X5": "21.622412345199542", "Media": "21.662147636466564", "Rango": "0.3624949724377373", "Fase": "I"}, {"Subgrupo": "4", "X1": "21.273691722466495", "X2": "21.368312380904676", "X3": "21.79671708109289", "X4": "21.49128274308661", "X5": "20.931508220945474", "Media": "21.37230242969923", "Rango": "0.8652088601474155", "Fase": "I"}, {"Subgrupo": "5", "X1": "21.335224576165057", "X2": "21.84547972238209", "X3": "21.445472752562527", "X4": "21.483070235393654", "X5": "21.838826482677057", "Media": "21.589614753836077", "Rango": "0.5102551462170339", "Fase": "I"}, {"Subgrupo": "6", "X1": "22.371074637211947", "X2": "21.229065097659273", "X3": "22.156693066045346", "X4": "20.996494251097065", "X5": "21.62873993023317", "Media": "21.67641339644936", "Rango": "1.3745803861148822", "Fase": "I"}, {"Subgrupo": "7", "X1": "21.023711716219427", "X2": "22.158156183026886", "X3": "21.925265348523215", "X4": "22.061972553094783", "X5": "21.151510080450027", "Media": "21.66412317626287", "Rango": "1.1344444668074587", "Fase": "I"}, {"Subgrupo": "8", "X1": "21.85804976146813", "X2": "21.316444001576727", "X3": "21.344176609981627", "X4": "21.77794168572943", "X5": "21.944523177610918", "Media": "21.648227047273366", "Rango": "0.6280791760341913", "Fase": "I"}, {"Subgrupo": "9", "X1": "22.84198909693242", "X2": "22.46740580454523", "X3": "22.378382565602646", "X4": "23.399942661621356", "X5": "23.017275659820534", "Media": "22.82099915770444", "Rango": "1.0215600960187103", "Fase": "I"}, {"Subgrupo": "10", "X1": "21.87387757139278", "X2": "22.532569664220773", "X3": "21.182861673113955", "X4": "22.701756009282633", "X5": "22.967908660092935", "Media": "22.251794715620612", "Rango": "1.7850469869789798", "Fase": "I"}, {"Subgrupo": "11", "X1": "22.27828590411706", "X2": "21.92219793919986", "X3": "21.251280120299356", "X4": "21.997518532519102", "X5": "21.350788532903422", "Media": "21.760014205807757", "Rango": "1.0270057838177031", "Fase": "I"}, {"Subgrupo": "12", "X1": "21.54025714459455", "X2": "21.41930507017462", "X3": "21.677723480420966", "X4": "22.129634971949528", "X5": "21.29998717396008", "Media": "21.613381568219946", "Rango": "0.8296477979894483", "Fase": "I"}, {"Subgrupo": "13", "X1": "21.106568274866373", "X2": "21.098669551712735", "X3": "21.114275202751955", "X4": "20.90600365729164", "X5": "21.13917966627731", "Media": "21.072939270580004", "Rango": "0.23317600898566937", "Fase": "I"}, {"Subgrupo": "14", "X1": "22.131969527431504", "X2": "21.28300961429245", "X3": "21.66569844604887", "X4": "21.0023977152599", "X5": "21.6263427609552", "Media": "21.541883612797584", "Rango": "1.129571812171605", "Fase": "I"}, {"Subgrupo": "15", "X1": "20.766648348161702", "X2": "21.235559846134144", "X3": "22.56454251720772", "X4": "21.287663639060447", "X5": "22.05398937342612", "Media": "21.581680744798028", "Rango": "1.7978941690460175", "Fase": "I"}, {"Subgrupo": "16", "X1": "21.75477435630454", "X2": "21.481156400248867", "X3": "21.256551930412773", "X4": "22.12910922928605", "X5": "21.470177443268703", "Media": "21.61835387190419", "Rango": "0.8725572988732786", "Fase": "I"}, {"Subgrupo": "17", "X1": "22.237341015222288", "X2": "21.226414436502534", "X3": "21.57580254432604", "X4": "21.759474607055708", "X5": "21.717922077862685", "Media": "21.70339093619385", "Rango": "1.0109265787197543", "Fase": "I"}, {"Subgrupo": "18", "X1": "20.994789319668012", "X2": "21.25117177040066", "X3": "23.46180890398524", "X4": "21.16583531080409", "X5": "21.854796298996018", "Media": "21.74568032077081", "Rango": "2.467019584317228", "Fase": "I"}, {"Subgrupo": "19", "X1": "21.81460863161146", "X2": "20.669311995619783", "X3": "20.737635667926998", "X4": "20.973296525431092", "X5": "21.60276678856588", "Media": "21.159523921831045", "Rango": "1.1452966359916772", "Fase": "I"}, {"Subgrupo": "20", "X1": "22.464927638517462", "X2": "21.377939597289437", "X3": "21.662792747447337", "X4": "21.071599732786172", "X5": "21.078923702834345", "Media": "21.53123668377495", "Rango": "1.3933279057312902", "Fase": "I"}, {"Subgrupo": "21", "X1": "20.66924748338976", "X2": "21.537245088524077", "X3": "21.976247507270198", "X4": "21.389478555806896", "X5": "22.17840388899081", "Media": "21.55012450479635", "Rango": "1.5091564056010505", "Fase": "I"}, {"Subgrupo": "22", "X1": "21.639034683748108", "X2": "21.533614380596553", "X3": "21.782764251712084", "X4": "21.769319906402014", "X5": "22.06651286674652", "Media": "21.75824921784106", "Rango": "0.5328984861499677", "Fase": "I"}, {"Subgrupo": "23", "X1": "21.18912058100197", "X2": "20.520377878523355", "X3": "21.601636014406786", "X4": "21.274746180105065", "X5": "21.53777025668551", "Media": "21.224730182144533", "Rango": "1.0812581358834308", "Fase": "I"}, {"Subgrupo": "24", "X1": "22.29893500991759", "X2": "21.053721187708437", "X3": "21.894158801494644", "X4": "21.975640394983834", "X5": "21.757331307510196", "Media": "21.795957340322943", "Rango": "1.245213822209152", "Fase": "I"}, {"Subgrupo": "25", "X1": "22.05332867162694", "X2": "21.34373697464647", "X3": "21.24332063286842", "X4": "22.01754225935252", "X5": "21.874135009836035", "Media": "21.706412709666076", "Rango": "0.810008038758518", "Fase": "I"}, {"Subgrupo": "26", "X1": "22.175670163968668", "X2": "21.645530310015175", "X3": "22.280603403806786", "X4": "21.42306388287196", "X5": "21.072851879725448", "Media": "21.719543928077606", "Rango": "1.2077515240813383", "Fase": "II"}, {"Subgrupo": "27", "X1": "20.63330986111761", "X2": "21.054369419462144", "X3": "21.91832657773936", "X4": "20.890782090385656", "X5": "21.34643608651251", "Media": "21.168644807043457", "Rango": "1.285016716621751", "Fase": "II"}, {"Subgrupo": "28", "X1": "22.4979627810288", "X2": "21.931058174116938", "X3": "22.355943050716697", "X4": "21.103797015641742", "X5": "20.44301126272765", "Media": "21.666354456846367", "Rango": "2.0549515183011486", "Fase": "II"}, {"Subgrupo": "29", "X1": "22.9323714216957", "X2": "21.61237585815192", "X3": "22.290915592677077", "X4": "22.34769195424384", "X5": "21.82299661443606", "Media": "22.20127028824092", "Rango": "1.3199955635437775", "Fase": "II"}, {"Subgrupo": "30", "X1": "22.948684879363313", "X2": "22.947201888172938", "X3": "22.498149878399076", "X4": "22.236729203074194", "X5": "22.336146574820926", "Media": "22.59338248476609", "Rango": "0.7119556762891186", "Fase": "II"}, {"Subgrupo": "31", "X1": "21.756841394567243", "X2": "22.142421309051688", "X3": "22.20278008405684", "X4": "21.86649521700134", "X5": "22.63214669048143", "Media": "22.12013693903171", "Rango": "0.8753052959141883", "Fase": "II"}, {"Subgrupo": "32", "X1": "21.608083372421167", "X2": "22.045961460663637", "X3": "21.236204983449053", "X4": "22.473568326913277", "X5": "22.58417246336575", "Media": "21.989598121362576", "Rango": "1.3479674799166972", "Fase": "II"}, {"Subgrupo": "33", "X1": "22.529581563434572", "X2": "23.56313897348909", "X3": "22.67290597419271", "X4": "21.826104189976913", "X5": "23.44859309314739", "Media": "22.80806475884814", "Rango": "1.7370347835121756", "Fase": "II"}, {"Subgrupo": "34", "X1": "21.835856911982244", "X2": "22.604932356072105", "X3": "22.584407431151682", "X4": "21.854124641555845", "X5": "22.87790688304306", "Media": "22.351445644760986", "Rango": "1.0420499710608162", "Fase": "II"}, {"Subgrupo": "35", "X1": "22.409567173436077", "X2": "22.506929565793794", "X3": "21.9459201516829", "X4": "22.836185017586324", "X5": "21.862577916793406", "Media": "22.3122359650585", "Rango": "0.9736071007929183", "Fase": "II"}], D2=[{"Lectura": "1", "Humedad_pct": "5.09937829982064", "Fase": "I"}, {"Lectura": "2", "Humedad_pct": "6.5413071409199635", "Fase": "I"}, {"Lectura": "3", "Humedad_pct": "5.707972045877171", "Fase": "I"}, {"Lectura": "4", "Humedad_pct": "5.91951653918828", "Fase": "I"}, {"Lectura": "5", "Humedad_pct": "6.765240629148228", "Fase": "I"}, {"Lectura": "6", "Humedad_pct": "6.411421106681027", "Fase": "I"}, {"Lectura": "7", "Humedad_pct": "6.184719102168991", "Fase": "I"}, {"Lectura": "8", "Humedad_pct": "6.381461223011884", "Fase": "I"}, {"Lectura": "9", "Humedad_pct": "5.572621089281345", "Fase": "I"}, {"Lectura": "10", "Humedad_pct": "6.238889865158522", "Fase": "I"}, {"Lectura": "11", "Humedad_pct": "6.399471701618083", "Fase": "I"}, {"Lectura": "12", "Humedad_pct": "7.939940015055395", "Fase": "I"}, {"Lectura": "13", "Humedad_pct": "5.80813941700178", "Fase": "I"}, {"Lectura": "14", "Humedad_pct": "4.213663763841098", "Fase": "I"}, {"Lectura": "15", "Humedad_pct": "6.150786130053216", "Fase": "I"}, {"Lectura": "16", "Humedad_pct": "5.9516943999400125", "Fase": "I"}, {"Lectura": "17", "Humedad_pct": "5.73370087499065", "Fase": "I"}, {"Lectura": "18", "Humedad_pct": "6.250144381535072", "Fase": "I"}, {"Lectura": "19", "Humedad_pct": "6.019566340975342", "Fase": "I"}, {"Lectura": "20", "Humedad_pct": "5.991780083673851", "Fase": "I"}, {"Lectura": "21", "Humedad_pct": "5.2323840612699515", "Fase": "I"}, {"Lectura": "22", "Humedad_pct": "5.243304850784082", "Fase": "I"}, {"Lectura": "23", "Humedad_pct": "6.06674121229068", "Fase": "I"}, {"Lectura": "24", "Humedad_pct": "5.934225700745338", "Fase": "I"}, {"Lectura": "25", "Humedad_pct": "7.462433401708335", "Fase": "I"}, {"Lectura": "26", "Humedad_pct": "5.974818317195634", "Fase": "I"}, {"Lectura": "27", "Humedad_pct": "6.0851553878252025", "Fase": "I"}, {"Lectura": "28", "Humedad_pct": "5.916229548687047", "Fase": "I"}, {"Lectura": "29", "Humedad_pct": "5.970996886846399", "Fase": "I"}, {"Lectura": "30", "Humedad_pct": "6.0152514596875255", "Fase": "I"}, {"Lectura": "31", "Humedad_pct": "6.318234294735977", "Fase": "II"}, {"Lectura": "32", "Humedad_pct": "5.668390033005311", "Fase": "II"}, {"Lectura": "33", "Humedad_pct": "6.25387829941421", "Fase": "II"}, {"Lectura": "34", "Humedad_pct": "6.186372513811644", "Fase": "II"}, {"Lectura": "35", "Humedad_pct": "5.947430902844753", "Fase": "II"}, {"Lectura": "36", "Humedad_pct": "5.68619969902581", "Fase": "II"}, {"Lectura": "37", "Humedad_pct": "6.066112967072802", "Fase": "II"}, {"Lectura": "38", "Humedad_pct": "6.288787857181398", "Fase": "II"}, {"Lectura": "39", "Humedad_pct": "5.41626010181333", "Fase": "II"}, {"Lectura": "40", "Humedad_pct": "5.927965533714229", "Fase": "II"}], D3=[{"Lote": "1", "n": "106", "Defectuosas": "3", "p": "0.02830188679245283", "Fase": "I"}, {"Lote": "2", "n": "80", "Defectuosas": "3", "p": "0.0375", "Fase": "I"}, {"Lote": "3", "n": "81", "Defectuosas": "10", "p": "0.12345679012345678", "Fase": "I"}, {"Lote": "4", "n": "88", "Defectuosas": "3", "p": "0.03409090909090909", "Fase": "I"}, {"Lote": "5", "n": "113", "Defectuosas": "3", "p": "0.02654867256637168", "Fase": "I"}, {"Lote": "6", "n": "115", "Defectuosas": "10", "p": "0.08695652173913043", "Fase": "I"}, {"Lote": "7", "n": "102", "Defectuosas": "15", "p": "0.14705882352941177", "Fase": "I"}, {"Lote": "8", "n": "103", "Defectuosas": "7", "p": "0.06796116504854369", "Fase": "I"}, {"Lote": "9", "n": "106", "Defectuosas": "5", "p": "0.04716981132075472", "Fase": "I"}, {"Lote": "10", "n": "99", "Defectuosas": "9", "p": "0.09090909090909091", "Fase": "I"}, {"Lote": "11", "n": "100", "Defectuosas": "10", "p": "0.1", "Fase": "I"}, {"Lote": "12", "n": "95", "Defectuosas": "5", "p": "0.05263157894736842", "Fase": "I"}, {"Lote": "13", "n": "100", "Defectuosas": "11", "p": "0.11", "Fase": "I"}, {"Lote": "14", "n": "92", "Defectuosas": "5", "p": "0.05434782608695652", "Fase": "I"}, {"Lote": "15", "n": "110", "Defectuosas": "6", "p": "0.05454545454545454", "Fase": "I"}, {"Lote": "16", "n": "107", "Defectuosas": "8", "p": "0.07476635514018691", "Fase": "I"}, {"Lote": "17", "n": "109", "Defectuosas": "7", "p": "0.06422018348623854", "Fase": "I"}, {"Lote": "18", "n": "94", "Defectuosas": "3", "p": "0.031914893617021274", "Fase": "I"}, {"Lote": "19", "n": "96", "Defectuosas": "5", "p": "0.052083333333333336", "Fase": "I"}, {"Lote": "20", "n": "97", "Defectuosas": "1", "p": "0.010309278350515464", "Fase": "I"}, {"Lote": "21", "n": "104", "Defectuosas": "8", "p": "0.07692307692307693", "Fase": "I"}, {"Lote": "22", "n": "111", "Defectuosas": "6", "p": "0.05405405405405406", "Fase": "I"}, {"Lote": "23", "n": "80", "Defectuosas": "1", "p": "0.0125", "Fase": "I"}, {"Lote": "24", "n": "118", "Defectuosas": "10", "p": "0.0847457627118644", "Fase": "I"}, {"Lote": "25", "n": "115", "Defectuosas": "16", "p": "0.1391304347826087", "Fase": "I"}, {"Lote": "26", "n": "120", "Defectuosas": "8", "p": "0.06666666666666667", "Fase": "II"}, {"Lote": "27", "n": "91", "Defectuosas": "4", "p": "0.04395604395604396", "Fase": "II"}, {"Lote": "28", "n": "99", "Defectuosas": "6", "p": "0.06060606060606061", "Fase": "II"}, {"Lote": "29", "n": "102", "Defectuosas": "7", "p": "0.06862745098039216", "Fase": "II"}, {"Lote": "30", "n": "85", "Defectuosas": "8", "p": "0.09411764705882353", "Fase": "II"}, {"Lote": "31", "n": "94", "Defectuosas": "12", "p": "0.1276595744680851", "Fase": "II"}, {"Lote": "32", "n": "81", "Defectuosas": "11", "p": "0.13580246913580246", "Fase": "II"}, {"Lote": "33", "n": "84", "Defectuosas": "14", "p": "0.16666666666666666", "Fase": "II"}, {"Lote": "34", "n": "100", "Defectuosas": "11", "p": "0.11", "Fase": "II"}, {"Lote": "35", "n": "92", "Defectuosas": "9", "p": "0.09782608695652174", "Fase": "II"}], D4=[{"Muestra": "1", "Defectos": "14", "Fase": "I"}, {"Muestra": "2", "Defectos": "6", "Fase": "I"}, {"Muestra": "3", "Defectos": "7", "Fase": "I"}, {"Muestra": "4", "Defectos": "8", "Fase": "I"}, {"Muestra": "5", "Defectos": "14", "Fase": "I"}, {"Muestra": "6", "Defectos": "12", "Fase": "I"}, {"Muestra": "7", "Defectos": "4", "Fase": "I"}, {"Muestra": "8", "Defectos": "12", "Fase": "I"}, {"Muestra": "9", "Defectos": "9", "Fase": "I"}, {"Muestra": "10", "Defectos": "5", "Fase": "I"}, {"Muestra": "11", "Defectos": "9", "Fase": "I"}, {"Muestra": "12", "Defectos": "9", "Fase": "I"}, {"Muestra": "13", "Defectos": "6", "Fase": "I"}, {"Muestra": "14", "Defectos": "19", "Fase": "I"}, {"Muestra": "15", "Defectos": "6", "Fase": "I"}, {"Muestra": "16", "Defectos": "6", "Fase": "I"}, {"Muestra": "17", "Defectos": "9", "Fase": "I"}, {"Muestra": "18", "Defectos": "8", "Fase": "I"}, {"Muestra": "19", "Defectos": "7", "Fase": "I"}, {"Muestra": "20", "Defectos": "8", "Fase": "I"}, {"Muestra": "21", "Defectos": "11", "Fase": "I"}, {"Muestra": "22", "Defectos": "5", "Fase": "I"}, {"Muestra": "23", "Defectos": "11", "Fase": "I"}, {"Muestra": "24", "Defectos": "6", "Fase": "I"}, {"Muestra": "25", "Defectos": "10", "Fase": "I"}, {"Muestra": "26", "Defectos": "15", "Fase": "II"}, {"Muestra": "27", "Defectos": "10", "Fase": "II"}, {"Muestra": "28", "Defectos": "12", "Fase": "II"}, {"Muestra": "29", "Defectos": "13", "Fase": "II"}, {"Muestra": "30", "Defectos": "7", "Fase": "II"}, {"Muestra": "31", "Defectos": "7", "Fase": "II"}, {"Muestra": "32", "Defectos": "8", "Fase": "II"}, {"Muestra": "33", "Defectos": "11", "Fase": "II"}, {"Muestra": "34", "Defectos": "11", "Fase": "II"}, {"Muestra": "35", "Defectos": "18", "Fase": "II"}], PAR=[{"Defecto": "Hilos sueltos o nudos", "Frecuencia": 97.0, "%": 29.129129129129126, "% acum.": 29.129129129129126}, {"Defecto": "Hoyos o roturas", "Frecuencia": 74.0, "%": 22.22222222222222, "% acum.": 51.35135135135135}, {"Defecto": "Manchas", "Frecuencia": 54.0, "%": 16.216216216216218, "% acum.": 67.56756756756756}, {"Defecto": "Boleo (pilling)", "Frecuencia": 50.0, "%": 15.015015015015015, "% acum.": 82.58258258258257}, {"Defecto": "Irregularidad del tejido", "Frecuencia": 43.0, "%": 12.912912912912914, "% acum.": 95.49549549549549}, {"Defecto": "Otros", "Frecuencia": 15.0, "%": 4.504504504504505, "% acum.": 100.0}];
+const NS='http://www.w3.org/2000/svg';
+const f=(v,d=2)=>Number(v).toFixed(d).replace('.',',');
+const C={teal:'#0f6b6b',red:'#b3261e',ochre:'#c98a1b',ink:'#1d2b2a',mut:'#5c6967',line:'#ddd8cf',shade:'#efe7d3',teal2:'#7fb3b0'};
+const tip=document.getElementById('tip');
+function el(t,a={},p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
+function showTip(ev,html){tip.innerHTML=html;tip.style.opacity=1;tip.style.left=Math.min(ev.clientX+12,innerWidth-230)+'px';tip.style.top=(ev.clientY+12)+'px'}
+function hideTip(){tip.style.opacity=0}
+const st={f2:true,ex:true};
+const nums=a=>a.map(Number);
+/* señales */
+function signals(y,cl,ucl,lcl,i0,n){ // devuelve set de índices fuera + corrida de 8 en Fase II
+  const out=new Set(),run=new Set();
+  const at=(a,i)=>Array.isArray(a)?a[i]:a;
+  for(let i=i0;i<n;i++){const u=at(ucl,i),l=at(lcl,i);if(y[i]>u||y[i]<l)out.add(i)}
+  let s=0,side=0,start=i0;
+  for(let i=i0;i<n;i++){const sd=Math.sign(y[i]-at(cl,i));if(sd!==0&&sd===side){s++}else{s=sd===0?0:1;side=sd;start=i}
+    if(s>=8){for(let k=i-s+1;k<=i;k++)run.add(k)}}
+  return {out,run};
+}
+function chart(host,o){
+  const root=document.getElementById(host);root.innerHTML='';
+  const W=900,H=o.h||250,m={l:52,r:62,t:14,b:38};
+  const n=o.y.length,iEnd=st.f2?n:o.i0;const N=iEnd;
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':o.title},root);
+  const at=(a,i)=>Array.isArray(a)?a[i]:a;
+  let lo=Infinity,hi=-Infinity;
+  for(let i=0;i<N;i++){const v=o.y[i];if(v==null)continue;lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  for(let i=0;i<N;i++){[o.ucl,o.lcl].forEach(a=>{const v=at(a,i);if(v!=null){lo=Math.min(lo,v);hi=Math.max(hi,v)}})}
+  (o.refs||[]).forEach(r=>{lo=Math.min(lo,r.v);hi=Math.max(hi,r.v)});
+  const pad=(hi-lo)*.08;lo=o.zero?Math.min(0,lo):lo-pad;hi+=pad;
+  const X=i=>m.l+(i+.5)*(W-m.l-m.r)/n, Y=v=>H-m.b-(v-lo)/(hi-lo)*(H-m.t-m.b);
+  // sombra fase II
+  if(st.f2&&o.i0<n){el('rect',{x:X(o.i0)-(W-m.l-m.r)/n/2,y:m.t,width:W-m.r-(X(o.i0)-(W-m.l-m.r)/n/2),height:H-m.t-m.b,fill:C.shade,opacity:.7},svg);
+    el('text',{x:X(o.i0)-(W-m.l-m.r)/n/2+6,y:m.t+12,'text-anchor':'start','font-weight':600},svg).textContent='Fase II (monitoreo)'}
+  // ejes y rejilla
+  const ticks=6;for(let k=0;k<=ticks;k++){const v=lo+(hi-lo)*k/ticks,y=Y(v);
+    el('line',{x1:m.l,x2:W-m.r,y1:y,y2:y,stroke:C.line,'stroke-width':.6},svg);
+    el('text',{x:m.l-6,y:y+4,'text-anchor':'end'},svg).textContent=f(v,o.dec??2)}
+  const step=n>30?5:5;for(let i=0;i<n;i+=1){if((i+1)%step===0||i===0){el('text',{x:X(i),y:H-m.b+16,'text-anchor':'middle'},svg).textContent=i+1}}
+  el('text',{x:(m.l+W-m.r)/2,y:H-2,'text-anchor':'middle'},svg).textContent=o.xl;
+  const yl=el('text',{transform:`translate(12 ${(m.t+H-m.b)/2}) rotate(-90)`,'text-anchor':'middle'},svg);yl.textContent=o.yl;
+  // límites
+  const lim=(a,col,lab,dash)=>{ if(a==null)return;
+    let d='';for(let i=0;i<N;i++){d+=(i?'L':'M')+X(i).toFixed(1)+' '+Y(at(a,i)).toFixed(1)}
+    el('path',{d,fill:'none',stroke:col,'stroke-width':1.3,'stroke-dasharray':dash||''},svg);
+    const i=N-1;el('text',{x:X(i)+8,y:Y(at(a,i))+4,fill:col,style:'fill:'+col},svg).textContent=lab+' '+f(at(a,i),o.dec??2)};
+  lim(o.ucl,C.red,'LSC','5 4');lim(o.cl,C.mut,'LC','');if(!o.noLcl)lim(o.lcl,C.red,'LIC','5 4');
+  (o.refs||[]).forEach(r=>{el('line',{x1:m.l,x2:W-m.r,y1:Y(r.v),y2:Y(r.v),stroke:C.ochre,'stroke-width':1.4,'stroke-dasharray':'2 3'},svg);
+    el('text',{x:m.l+4,y:Y(r.v)+(r.below?13:-4),style:'fill:'+C.ochre,'font-weight':600},svg).textContent=r.l});
+  // línea de datos
+  let d='';let first=true;for(let i=0;i<N;i++){if(o.y[i]==null){first=true;continue}d+=(first?'M':'L')+X(i).toFixed(1)+' '+Y(o.y[i]).toFixed(1);first=false}
+  el('path',{d,fill:'none',stroke:C.teal,'stroke-width':1.5,opacity:.85},svg);
+  const sg=signals(o.y.map(v=>v==null?0:v),o.cl,o.ucl,o.lcl,o.i0,N);
+  for(let i=0;i<N;i++){const v=o.y[i];if(v==null)continue;
+    const ex=st.ex&&i<o.i0&&o.ex.has(i+1), sig=i>=o.i0&&(sg.out.has(i)||sg.run.has(i));
+    let c=el('circle',{cx:X(i),cy:Y(v),r:ex?5.2:(sig?5:3.6),fill:ex?'#fff':(sig?C.red:C.teal),stroke:ex?C.red:(sig&&!sg.out.has(i)?C.ochre:(sig?C.red:C.teal)),'stroke-width':ex?2:(sig?2:1)},svg);
+    if(sig&&!sg.out.has(i)){c.setAttribute('fill',C.ochre)}
+    c.style.cursor='pointer';
+    c.addEventListener('mousemove',e=>showTip(e,`<b>${o.name} ${i+1}</b><br>${f(v,o.dec??2)}${o.unit||''}<br>${i<o.i0?'Fase I':'Fase II'}${ex?' · excluido (causa asignable)':''}${sig?(sg.out.has(i)?' · fuera de límites':' · racha de 8'):''}`));
+    c.addEventListener('mouseleave',hideTip)}
+  return sg;
+}
+function hist(host,vals,mean,sig,lie,lse,bw,x0,x1,title,xl){
+  const root=document.getElementById(host);root.innerHTML='';const W=440,H=240,m={l:44,r:14,t:26,b:34};
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':title},root);
+  const nb=Math.round((x1-x0)/bw),cnt=Array(nb).fill(0);vals.forEach(v=>{const k=Math.floor((v-x0)/bw);if(k>=0&&k<nb)cnt[k]++});
+  const dens=cnt.map(c=>c/(vals.length*bw));const pdf=x=>Math.exp(-.5*((x-mean)/sig)**2)/(sig*Math.sqrt(2*Math.PI));
+  const ymax=Math.max(...dens,pdf(mean))*1.12;const X=v=>m.l+(v-x0)/(x1-x0)*(W-m.l-m.r),Y=v=>H-m.b-v/ymax*(H-m.t-m.b);
+  el('text',{x:m.l,y:14,style:'fill:'+C.ink,'font-weight':600,'font-size':12},svg).textContent=title;
+  for(let k=0;k<=4;k++){const v=ymax*k/4;el('line',{x1:m.l,x2:W-m.r,y1:Y(v),y2:Y(v),stroke:C.line,'stroke-width':.6},svg);el('text',{x:m.l-5,y:Y(v)+4,'text-anchor':'end'},svg).textContent=f(v,1)}
+  dens.forEach((d,k)=>{const r=el('rect',{x:X(x0+k*bw)+1,y:Y(d),width:(X(x0+bw)-X(x0))-2,height:H-m.b-Y(d),fill:C.teal2},svg);
+    r.addEventListener('mousemove',e=>showTip(e,`${f(x0+k*bw,2)} a ${f(x0+(k+1)*bw,2)}<br>${cnt[k]} valores`));r.addEventListener('mouseleave',hideTip)});
+  let p='';for(let i=0;i<=120;i++){const x=x0+(x1-x0)*i/120;p+=(i?'L':'M')+X(x).toFixed(1)+' '+Y(pdf(x)).toFixed(1)}
+  el('path',{d:p,fill:'none',stroke:C.teal,'stroke-width':2},svg);
+  [[lie,'LIE'],[lse,'LSE']].forEach(([v,l])=>{if(v==null)return;el('line',{x1:X(v),x2:X(v),y1:m.t,y2:H-m.b,stroke:C.red,'stroke-width':1.6,'stroke-dasharray':'5 4'},svg);
+    el('text',{x:X(v)+(l==='LSE'?-4:4),y:m.t+10,'text-anchor':l==='LSE'?'end':'start',style:'fill:'+C.red,'font-weight':600},svg).textContent=l+' '+f(v,1)});
+  for(let v=Math.ceil(x0);v<=x1;v+=(x1-x0>4?1:.5)){el('text',{x:X(v),y:H-m.b+15,'text-anchor':'middle'},svg).textContent=f(v,1)}
+  el('text',{x:(m.l+W-m.r)/2,y:H-3,'text-anchor':'middle'},svg).textContent=xl;
+}
+function pareto(host){
+  const root=document.getElementById(host);root.innerHTML='';const W=440,H=250,m={l:40,r:40,t:26,b:62};
+  const svg=el('svg',{viewBox:`0 0 ${W} ${H}`,role:'img','aria-label':'Pareto de defectos'},root);
+  const n=PAR.length,mx=Math.max(...PAR.map(p=>p.Frecuencia))*1.15,bw=(W-m.l-m.r)/n;
+  el('text',{x:m.l,y:14,style:'fill:'+C.ink,'font-weight':600,'font-size':12},svg).textContent='Pareto de defectos (333 en 35 muestras)';
+  const Y=v=>H-m.b-v/mx*(H-m.t-m.b),Y2=p=>H-m.b-p/100*(H-m.t-m.b);
+  for(let k=0;k<=4;k++){el('line',{x1:m.l,x2:W-m.r,y1:Y(mx*k/4),y2:Y(mx*k/4),stroke:C.line,'stroke-width':.6},svg);el('text',{x:m.l-5,y:Y(mx*k/4)+4,'text-anchor':'end'},svg).textContent=Math.round(mx*k/4);
+    el('text',{x:W-m.r+5,y:Y2(25*k)+4},svg).textContent=25*k+' %'}
+  let path='';PAR.forEach((p,i)=>{const x=m.l+i*bw,top=i<3;
+    const r=el('rect',{x:x+6,y:Y(p.Frecuencia),width:bw-12,height:H-m.b-Y(p.Frecuencia),fill:top?C.teal:'#b9b3a7'},svg);
+    r.addEventListener('mousemove',e=>showTip(e,`<b>${p.Defecto}</b><br>${p.Frecuencia} defectos (${f(p['%'],1)} %)<br>Acumulado ${f(p['% acum.'],1)} %`));r.addEventListener('mouseleave',hideTip);
+    path+=(i?'L':'M')+(x+bw/2)+' '+Y2(p['% acum.']);
+    const words=p.Defecto.split(' ');const t=el('text',{x:x+bw/2,y:H-m.b+14,'text-anchor':'middle'},svg);
+    let lines=[],cur='';words.forEach(w=>{if((cur+' '+w).trim().length>11){lines.push(cur);cur=w}else cur=(cur+' '+w).trim()});lines.push(cur);
+    lines.forEach((l,k)=>{const ts=el('tspan',{x:x+bw/2,dy:k?12:0},t);ts.textContent=l})});
+  el('path',{d:path,fill:'none',stroke:C.ochre,'stroke-width':2},svg);
+  PAR.forEach((p,i)=>el('circle',{cx:m.l+i*bw+bw/2,cy:Y2(p['% acum.']),r:3,fill:C.ochre},svg));
+  const p3=PAR[2];el('text',{x:m.l+2*bw+bw/2+8,y:Y2(p3['% acum.'])+18,style:'fill:'+C.ochre,'font-weight':700},svg).textContent=f(p3['% acum.'],1)+' %';
+}
+function legend(id,items){document.getElementById(id).innerHTML=items.map(i=>`<span><i style="background:${i[0]};${i[2]||''}"></i>${i[1]}</span>`).join('')}
+function pill(t,c){return `<span class="pill p-${c}">${t}</span>`}
+function render(){
+  const V1=O.V1,V2=O.V2,V3=O.V3,V4=O.V4;
+  document.getElementById('kpis').innerHTML=[
+   ['Diámetro · Cpk Fase I',f(V1.cap.Cpk),'Capacidad marginal ('+f(V1.ppm,0)+' ppm)',pill('Marginal','w')],
+   ['Diámetro · Cpk con media de Fase II',f(V1.cpk_II),'Media Fase II '+f(V1.mean_II)+' µm',pill('No capaz','b')],
+   ['Humedad · Cpu',f(V2.Cpu),'Media '+f(V2.L.xb)+' % frente a máx. 8 %',pill('Capaz','ok')],
+   ['Chalinas defectuosas · p̄',f(V3.pbar*100,1)+'<small> % → '+f(V3.pII*100,1)+' %</small>','Fase I → Fase II (meta 5 %)',pill('Fuera de control','b')],
+   ['Defectos por muestra · c̄',f(V4.cbar),'Fase II: media '+f(V4.mean_II,1)+', señal en la muestra 35',pill('Señal aislada','w')],
+   ['Puntos excluidos en Fase I','9','Diámetro: lotes 9, 10, 18. Humedad: lecturas 12, 14, 25. Defectuosas: lotes 7 y 25. Defectos: muestra 14',pill('Causas supuestas','w')]
+  ].map(k=>`<div class="kpi"><div class="l">${k[0]}</div><div class="v">${k[1]}</div><div class="l">${k[2]}</div><div style="margin-top:8px">${k[3]}</div></div>`).join('');
+  // V1
+  const xb=D1.map(r=>+r.Media),rg=D1.map(r=>+r.Rango),i0a=D1.findIndex(r=>r.Fase==='II');
+  const ex1=new Set(V1.removed.flat());
+  document.getElementById('t-diam').textContent='El diámetro medio se desplaza hacia arriba desde el lote 29';
+  const s1=chart('c-xb',{y:xb,cl:V1.L.xbb,ucl:V1.L.ucl_x,lcl:V1.L.lcl_x,i0:i0a,ex:ex1,name:'Lote',unit:' µm',xl:'Lote de fibra',yl:'Diámetro medio (µm)',title:'Gráfico X barra',h:240,refs:[{v:20.1,l:'LIE 20,1'},{v:23.0,l:'LSE 23,0'}]});
+  const s2=chart('c-r',{y:rg,cl:V1.L.Rb,ucl:V1.L.ucl_r,lcl:0,i0:i0a,ex:ex1,name:'Rango del lote',unit:' µm',xl:'Lote de fibra',yl:'Rango (µm)',title:'Gráfico R',h:200,zero:true,noLcl:true});
+  legend('lg1',[[C.teal,'Bajo control'],['#fff','Excluido en Fase I','border:2px solid '+C.red],[C.red,'Fuera de límites en Fase II'],[C.ochre,'Racha de 8 sobre la línea central']]);
+  document.getElementById('n-diam').textContent=`Límites depurados con ${V1.keep_n} lotes: LIC ${f(V1.L.lcl_x)}, LC ${f(V1.L.xbb)}, LSC ${f(V1.L.ucl_x)} µm; R̄ = ${f(V1.L.Rb)}. Se excluyeron los lotes 9 y 18 y, en la segunda vuelta, el lote 10. Fase II: señales en los lotes ${[...s1.out].map(i=>i+1).join(', ')} y racha de ocho puntos en los lotes 28 a 35.`;
+  // V2
+  const hu=D2.map(r=>+r.Humedad_pct),i0b=D2.findIndex(r=>r.Fase==='II'),mr=hu.map((v,i)=>i?Math.abs(v-hu[i-1]):null);
+  const ex2=new Set(V2.removed.flat());
+  document.getElementById('t-hum').textContent='La humedad se mantiene estable y lejos del máximo de 8 %';
+  chart('c-i',{y:hu,cl:V2.L.xb,ucl:V2.L.ucl,lcl:V2.L.lcl,i0:i0b,ex:ex2,name:'Lectura',unit:' %',xl:'Lectura',yl:'Humedad (%)',title:'Gráfico I',h:240,refs:[{v:8,l:'LSE 8,0'}]});
+  chart('c-mr',{y:mr,cl:V2.L.mrb,ucl:V2.L.ucl_mr,lcl:0,i0:i0b,ex:ex2,name:'Lectura',unit:' %',xl:'Lectura',yl:'Rango móvil (%)',title:'Gráfico MR',h:200,zero:true,noLcl:true});
+  legend('lg2',[[C.teal,'Bajo control'],['#fff','Excluido en Fase I','border:2px solid '+C.red],[C.red,'Fuera de límites']]);
+  document.getElementById('n-hum').textContent=`Límites depurados con ${V2.keep_n} lecturas: LIC ${f(V2.L.lcl)}, LC ${f(V2.L.xb)}, LSC ${f(V2.L.ucl)} %. Se excluyeron las lecturas 12, 14 y 25. En la Fase II no hay señales (media ${f(V2.mean_II)} %). En el gráfico MR se dibujan todos los pares: los que superan el límite en las lecturas 12 a 15, 25 y 26 involucran lecturas excluidas, y el de la lectura 2 se trató como alarma aislada.`;
+  // V3
+  const p=D3.map(r=>+r.p),nn=D3.map(r=>+r.n),i0c=D3.findIndex(r=>r.Fase==='II'),pb=V3.pbar;
+  const u=nn.map(n=>pb+3*Math.sqrt(pb*(1-pb)/n)),l=nn.map(n=>Math.max(0,pb-3*Math.sqrt(pb*(1-pb)/n)));
+  const ex3=new Set(V3.removed.flat());
+  document.getElementById('t-att').textContent='La proporción de chalinas defectuosas sube de 6,0 % a 9,5 % en la Fase II';
+  chart('c-p',{y:p,cl:pb,ucl:u,lcl:l,i0:i0c,ex:ex3,name:'Día',xl:'Día de inspección',yl:'Proporción defectuosa',title:'Gráfico p',h:240,dec:3,refs:[{v:.05,l:'Meta 5 %',below:true}],zero:true});
+  const c=D4.map(r=>+r.Defectos),i0d=D4.findIndex(r=>r.Fase==='II'),ex4=new Set(V4.removed.flat());
+  chart('c-c',{y:c,cl:V4.cbar,ucl:V4.ucl,lcl:0,i0:i0d,ex:ex4,name:'Muestra',xl:'Muestra diaria (20 chalinas)',yl:'Defectos por muestra',title:'Gráfico c',h:220,zero:true,noLcl:true,dec:1});
+  legend('lg3',[[C.teal,'Bajo control'],['#fff','Excluido en Fase I','border:2px solid '+C.red],[C.red,'Fuera de límites'],[C.ochre,'Racha de 8 sobre la línea central']]);
+  document.getElementById('n-att').textContent=`Gráfico p: p̄ = ${f(pb*100,2)} % (lotes 7 y 25 excluidos); en la Fase II hay señal en el lote 33 y ocho puntos seguidos sobre p̄ (lotes 28 a 35). Gráfico c: c̄ = ${f(V4.cbar)} y LSC = ${f(V4.ucl)} (muestra 14 excluida); la muestra 35, con 18 defectos, es una señal aislada en la Fase II.`;
+  // capacidad
+  const ind=[];D1.forEach(r=>{if(r.Fase==='I'&&!ex1.has(+r.Subgrupo))['X1','X2','X3','X4','X5'].forEach(k=>ind.push(+r[k]))});
+  const hh=D2.filter(r=>r.Fase==='I'&&!ex2.has(+r.Lectura)).map(r=>+r.Humedad_pct);
+  document.getElementById('t-cap').textContent='El diámetro ocupa el 86 % de la ventana Baby; la humedad tiene holgura amplia';
+  hist('h-d',ind,V1.L.xbb,V1.sig_l,20.1,23.0,.2,19.8,23.4,'Diámetro de la fibra, Fase I depurada','Diámetro (µm)');
+  hist('h-h',hh,V2.L.xb,V2.sig_l,null,8.0,.4,3.6,8.8,'Humedad de la fibra, Fase I depurada','Humedad (%)');
+  document.getElementById('tcap').innerHTML=`<tr><th>Indicador</th><th>Diámetro</th><th>Humedad</th></tr>
+  <tr><td>Media</td><td>${f(V1.L.xbb)} µm</td><td>${f(V2.L.xb)} %</td></tr>
+  <tr><td>σ corto plazo</td><td>${f(V1.sig_s,3)}</td><td>${f(V2.sig_s,3)}</td></tr>
+  <tr><td>Cp</td><td>${f(V1.cap.Cp)}</td><td>—</td></tr>
+  <tr><td>Cpk (humedad: Cpu)</td><td>${f(V1.cap.Cpk)}</td><td>${f(V2.Cpu)}</td></tr>
+  <tr><td>Pp</td><td>${f(V1.cap.Pp)}</td><td>—</td></tr>
+  <tr><td>Ppk (humedad: Ppu)</td><td>${f(V1.cap.Ppk)}</td><td>${f(V2.Ppu)}</td></tr>
+  <tr><td>Fuera de espec. (ppm)</td><td>${f(V1.ppm,0)}</td><td>${f(V2.ppm,1)}</td></tr>
+  <tr><td>Shapiro-Wilk (valor p)</td><td>${f(V1.sw_p,3)}</td><td>${f(V2.sw_p,3)}</td></tr>`;
+  pareto('c-par');
+  document.getElementById('n-cap').textContent='Criterio: Cpk de 1,33 o más es capaz; entre 1,00 y 1,33, marginal; menor de 1,00, no capaz. Los hilos sueltos o nudos, los hoyos o roturas y las manchas concentran el 67,6 % de los defectos (el reparto por tipo es un supuesto).';
+}
+document.getElementById('cF2').onchange=e=>{st.f2=e.target.checked;render()};
+document.getElementById('cEx').onchange=e=>{st.ex=e.target.checked;render()};
+render();
+</script></body></html>
