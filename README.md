@@ -42,7 +42,9 @@ Las pruebas previas (Shapiro-Wilk, rachas, autocorrelación y Levene) no rechaza
 | `imagenes/` | Capturas del tablero |
 
 ## Cómo ver el tablero
-Descarga `tablero/index.html` y ábrelo con doble clic en el navegador.
+En línea: https://incunalab.com/cep-alpaca/index.html
+
+O descarga `tablero/index.html` y ábrelo con doble clic en el navegador.
 
 | Gráfico X̄-R del diámetro | Capacidad y Pareto |
 |---|---|
